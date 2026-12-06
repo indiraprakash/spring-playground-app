@@ -26,9 +26,15 @@ The production-profile integration test starts a PostgreSQL container, so Docker
 
 ## OIDC security
 
-The API is a stateless OAuth2 resource server. It validates bearer JWTs for signature, issuer, expiry, and the configured API audience. `GET /api/customers/{id}` requires the `customers.read` scope; `POST /api/customers/validate` requires `customers.validate`. Nevis production tokens must use this scope contract, or the authorization mapping must be adjusted to match Nevis claims.
+The API is a stateless OAuth2 resource server. The `prod` profile validates bearer JWTs for signature, issuer, expiry, and the configured API audience. `GET /api/customers/{id}` requires the `customers.read` scope; `POST /api/customers/validate` requires `customers.validate`; `POST /api/customers` requires `customers.write`. Nevis production tokens must use this scope contract, or the authorization mapping must be adjusted to match Nevis claims.
 
-For local development, start the Keycloak test identity provider:
+The `dev` profile uses an in-process mock JWT decoder and does not require Keycloak. Any bearer token is accepted locally and receives `customers.read`, `customers.validate`, and `customers.write` scopes:
+
+```bash
+curl -H 'Authorization: Bearer dev-token' http://localhost:8080/api/customers/42
+```
+
+Keycloak is optional for local development and is only needed when testing real OIDC discovery and issued tokens:
 
 ```bash
 docker compose up -d keycloak
@@ -44,6 +50,8 @@ curl -X POST http://localhost:8180/realms/spring-dev/protocol/openid-connect/tok
 ```
 
 Use the returned `access_token` as a bearer token when calling the API. The Keycloak credentials and client secret are development-only; never use them in production.
+
+The `test` profile also mocks `JwtDecoder` in security tests. The PostgreSQL migration test still uses Testcontainers and Docker.
 
 Production requires `OIDC_ISSUER_URI` and `OIDC_AUDIENCE`, supplied by deployment configuration or a secrets manager. The resource server does not need a client secret. Confirm the issuer, audience, and scope names with the Nevis identity team before deployment.
 

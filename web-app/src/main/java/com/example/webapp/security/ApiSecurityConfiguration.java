@@ -3,6 +3,7 @@ package com.example.webapp.security;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -17,6 +18,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+
+import java.time.Instant;
+import java.util.List;
 
 @Configuration(proxyBeanMethods = false)
 public class ApiSecurityConfiguration {
@@ -57,6 +61,7 @@ public class ApiSecurityConfiguration {
     }
 
     @Bean
+    @Profile("!dev")
     JwtDecoder jwtDecoder(
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri,
             OAuth2TokenValidator<Jwt> apiAudienceValidator
@@ -67,5 +72,24 @@ public class ApiSecurityConfiguration {
                 apiAudienceValidator
         ));
         return decoder;
+    }
+
+    @Bean
+    @Profile("dev")
+    JwtDecoder mockJwtDecoder(
+            @Value("${app.security.audience}") String audience
+    ) {
+        return token -> {
+            Instant now = Instant.now();
+            return Jwt.withTokenValue(token)
+                    .header("alg", "none")
+                    .subject("dev-user")
+                    .issuer("mock://local-dev")
+                    .audience(List.of(audience))
+                    .claim("scope", "customers.read customers.validate customers.write")
+                    .issuedAt(now)
+                    .expiresAt(now.plusSeconds(3600))
+                    .build();
+        };
     }
 }
