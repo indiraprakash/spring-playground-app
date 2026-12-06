@@ -13,12 +13,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("dev")
 class DevFlywayMigrationTest {
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -40,7 +45,7 @@ class DevFlywayMigrationTest {
     }
 
     @Test
-    void appliesDevCustomerSeedData() {
+    void seedsDevCustomers() {
         Long rowCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM customers",
                 Long.class
