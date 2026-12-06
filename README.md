@@ -21,6 +21,27 @@ mvn -pl web-app spring-boot:run
 
 The application starts on `http://localhost:8080`.
 
+To build the executable JAR and run it directly:
+
+```bash
+mvn clean package
+java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar
+```
+
+For the in-memory H2 development database and Flyway seed data:
+
+```bash
+java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
+```
+
+To start with the in-memory H2 development database and Flyway seed data:
+
+```bash
+mvn -pl web-app spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+The `dev` profile creates the `customers` table and inserts three example customers.
+
 Example endpoint:
 
 ```bash
