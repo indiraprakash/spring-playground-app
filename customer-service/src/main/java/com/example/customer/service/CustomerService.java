@@ -1,9 +1,16 @@
 package com.example.customer.service;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public CustomerService(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
 
     public String getCustomerInfo(Long customerId) {
         return "Customer ID: " + customerId;
@@ -11,5 +18,17 @@ public class CustomerService {
 
     public boolean validateCustomer(String email) {
         return email != null && email.contains("@");
+    }
+
+    public Long createCustomer(String name, String email) {
+        Long id = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(MAX(id), 0) + 1 FROM customers",
+                Long.class
+        );
+        jdbcTemplate.update(
+                "INSERT INTO customers (id, name, email) VALUES (?, ?, ?)",
+                id, name, email
+        );
+        return id;
     }
 }

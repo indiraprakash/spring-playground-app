@@ -33,6 +33,8 @@ public class ApiSecurityConfiguration {
                         .hasAuthority("SCOPE_customers.read")
                         .requestMatchers(HttpMethod.POST, "/api/customers/validate")
                         .hasAuthority("SCOPE_customers.validate")
+                        .requestMatchers(HttpMethod.POST, "/api/customers")
+                        .hasAuthority("SCOPE_customers.write")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(
