@@ -60,7 +60,7 @@ Production requires `OIDC_ISSUER_URI` and `OIDC_AUDIENCE`, supplied by deploymen
 For local development, explicitly activate `dev` to use H2 and load the demo records:
 
 ```bash
-mvn -pl web-app spring-boot:run -Dspring-boot.run.profiles=dev
+mvn -pl web-app -am process-resources spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 In production, use the `prod` profile and configure the required database environment variables. Flyway applies only schema migrations from `db/migration`; it does not load dev seed data.
@@ -79,3 +79,7 @@ Example endpoint:
 ```bash
 curl http://localhost:8080/api/customers/1
 ```
+
+The Angular customer directory is served at `http://localhost:8080/` when
+`web-app` is running. It uses `GET /api/customers` to display the customer
+records; with the local `dev` profile, the UI uses `dev-token` by default.

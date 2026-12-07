@@ -1,0 +1,95 @@
+<main class="page-shell">
+  <header class="page-header">
+    <div class="brand-mark" aria-hidden="true">C</div>
+    <div>
+      <p class="eyebrow">CUSTOMER DIRECTORY</p>
+      <h1>Customers</h1>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div>
+      <p class="eyebrow">YOUR CUSTOMER DATA</p>
+      <h2>All in one place.</h2>
+      <p class="intro-copy">Browse customer records and keep the details close at hand.</p>
+    </div>
+    <div class="customer-count" aria-live="polite">
+      <span class="count-value">{{ customers.length }}</span>
+      <span class="count-label">customers</span>
+    </div>
+  </section>
+
+  <form class="access-panel" (ngSubmit)="loadCustomers()">
+    <label for="access-token">API access token</label>
+    <div class="access-controls">
+      <input
+        id="access-token"
+        name="accessToken"
+        type="password"
+        autocomplete="off"
+        [(ngModel)]="accessToken"
+        placeholder="Enter a bearer token"
+      />
+      <button class="refresh-button" type="submit" [disabled]="loading">
+        @if (loading) {
+          Loading…
+        } @else {
+          Refresh list
+        }
+      </button>
+    </div>
+    <p class="token-hint">
+      Use <code>dev-token</code> with the local dev profile, or provide a token with the
+      <code>customers.read</code> scope.
+    </p>
+  </form>
+
+  @if (errorMessage) {
+    <div class="message error-message" role="alert">{{ errorMessage }}</div>
+  } @else if (loading && customers.length === 0) {
+    <div class="message" role="status">Loading customer records…</div>
+  } @else if (!loading && customers.length === 0) {
+    <div class="message empty-message">
+      <span class="empty-icon" aria-hidden="true">—</span>
+      <h3>No customers yet</h3>
+      <p>Customer records will appear here when they are available.</p>
+    </div>
+  } @else {
+    <section class="customer-card" aria-label="Customer records">
+      <div class="table-heading">
+        <div>
+          <h3>Customer records</h3>
+          <p>Names and contact details for your customers</p>
+        </div>
+        <span class="record-count">{{ customers.length }} records</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Customer</th>
+              <th scope="col">Email address</th>
+              <th scope="col" class="id-heading">ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of customers; track customer.id) {
+              <tr>
+                <td>
+                  <div class="customer-name">
+                    <span class="avatar" aria-hidden="true">{{ customer.name.charAt(0) }}</span>
+                    <span>{{ customer.name }}</span>
+                  </div>
+                </td>
+                <td><a [href]="'mailto:' + customer.email">{{ customer.email }}</a></td>
+                <td class="id-cell">#{{ customer.id }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <footer class="page-footer">Customer Directory <span>·</span> Connected to your customer service</footer>
+</main>
