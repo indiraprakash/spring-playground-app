@@ -77,6 +77,25 @@ class CustomerSecurityTest {
     }
 
     @Test
+    void requiresReadScopeForCustomerList() throws Exception {
+        mockMvc.perform(get("/api/customers"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/customers")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.validate")
+                        )))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/customers")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.read")
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
     void requiresValidationScopeForEmailValidation() throws Exception {
         mockMvc.perform(post("/api/customers/validate")
                         .param("email", "alice@example.com")

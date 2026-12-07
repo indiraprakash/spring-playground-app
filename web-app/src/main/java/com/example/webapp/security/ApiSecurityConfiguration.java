@@ -33,6 +33,8 @@ public class ApiSecurityConfiguration {
                         SessionCreationPolicy.STATELESS
                 ))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/", "/index.html", "/favicon.ico", "/*.js", "/*.css")
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/customers/**")
                         .hasAuthority("SCOPE_customers.read")
                         .requestMatchers(HttpMethod.POST, "/api/customers/validate")
