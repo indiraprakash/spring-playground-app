@@ -152,6 +152,7 @@ class CustomerSecurityTest {
                 .build();
         Jwt missingAudience = Jwt.withTokenValue("test-token")
                 .header("alg", "none")
+                .subject("test-user")
                 .build();
 
         assertThat(apiAudienceValidator.validate(wrongAudience).getErrors())
