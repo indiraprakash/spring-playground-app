@@ -1,0 +1,34 @@
+{
+  "name": "Spring Playground App",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "runArgs": ["--init"],
+  "shutdownAction": "stopContainer",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "25",
+      "installMaven": true
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "26.15.0"
+    }
+  },
+  "forwardPorts": [8080, 4200],
+  "portsAttributes": {
+    "8080": {
+      "label": "Spring Boot"
+    },
+    "4200": {
+      "label": "Angular"
+    }
+  },
+  "postCreateCommand": "npm ci --prefix web-app/frontend",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "angular.ng-template",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  }
+}

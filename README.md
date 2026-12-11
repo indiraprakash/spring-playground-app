@@ -24,6 +24,14 @@ mvn clean verify
 
 The production-profile integration test starts a PostgreSQL container, so Docker must be available when running the full verification.
 
+## Development container
+
+Open the repository in a VS Code development container to get Java 25, Maven,
+and Node.js 26.15.0. The container installs the Angular dependencies when created
+and forwards ports 8080 (Spring Boot) and 4200 (Angular).
+Docker is not installed in the container; Docker is required separately for
+Testcontainers verification and the optional Keycloak service.
+
 ## OIDC security
 
 The API is a stateless OAuth2 resource server. The `prod` profile validates bearer JWTs for signature, issuer, expiry, and the configured API audience. `GET /api/customers/{id}` requires the `customers.read` scope; `POST /api/customers/validate` requires `customers.validate`; `POST /api/customers` requires `customers.write`. Nevis production tokens must use this scope contract, or the authorization mapping must be adjusted to match Nevis claims.
