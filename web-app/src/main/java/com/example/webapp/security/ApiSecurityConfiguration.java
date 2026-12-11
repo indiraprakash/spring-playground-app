@@ -4,9 +4,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -17,18 +19,26 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.web.SecurityFilterChain;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Configuration(proxyBeanMethods = false)
 public class ApiSecurityConfiguration {
 
+    private static final String DEFAULT_DEV_SCOPES =
+            "customers.read customers.validate customers.write";
+
     @Bean
+    @Order(1)
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(csrf -> csrf.disable())
+                .securityMatcher("/api/**")
+                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(
                         SessionCreationPolicy.STATELESS
                 ))
@@ -41,6 +51,8 @@ public class ApiSecurityConfiguration {
                         .hasAuthority("SCOPE_customers.validate")
                         .requestMatchers(HttpMethod.POST, "/api/customers")
                         .hasAuthority("SCOPE_customers.write")
+                        // No other customer methods/routes are implemented yet.
+                        .requestMatchers("/api/customers/**").denyAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(
@@ -53,7 +65,7 @@ public class ApiSecurityConfiguration {
     OAuth2TokenValidator<Jwt> apiAudienceValidator(
             @Value("${app.security.audience}") String audience
     ) {
-        return jwt -> jwt.getAudience().contains(audience)
+        return jwt -> jwt.getAudience() != null && jwt.getAudience().contains(audience)
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(new OAuth2Error(
                         OAuth2ErrorCodes.INVALID_TOKEN,
@@ -82,13 +94,23 @@ public class ApiSecurityConfiguration {
             @Value("${app.security.audience}") String audience
     ) {
         return token -> {
+            if (token == null || token.isBlank()) {
+                throw new BadJwtException("A non-blank development token is required");
+            }
+
+            String scopes = token.startsWith("scopes:")
+                    ? Arrays.stream(token.substring("scopes:".length()).trim().split("[,\\s]+"))
+                            .filter(scope -> !scope.isBlank())
+                            .collect(Collectors.joining(" "))
+                    : DEFAULT_DEV_SCOPES;
+
             Instant now = Instant.now();
             return Jwt.withTokenValue(token)
                     .header("alg", "none")
                     .subject("dev-user")
                     .issuer("mock://local-dev")
                     .audience(List.of(audience))
-                    .claim("scope", "customers.read customers.validate customers.write")
+                    .claim("scope", scopes)
                     .issuedAt(now)
                     .expiresAt(now.plusSeconds(3600))
                     .build();
