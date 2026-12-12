@@ -4,10 +4,12 @@ Angular frontend for the Spring customer service.
 
 ## Local development
 
-Start the backend with the dev profile from the repository root:
+Start Keycloak and the backend with the dev profile from the repository root:
 
 ```bash
-mvn -pl web-app -am process-resources spring-boot:run -Dspring-boot.run.profiles=dev
+docker compose up -d keycloak
+mvn -pl web-app -am package -DskipTests
+java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
 In another terminal, run the Angular dev server:
@@ -17,12 +19,10 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200`. The dev server proxies `/api` requests to the
-Spring application at `http://localhost:8080`.
-
-The UI uses `dev-token` by default, which is accepted only by the backend's
-`dev` profile. For other environments, enter a valid bearer token with the
-`customers.read` scope.
+Open `http://localhost:4200` and sign in through the local Keycloak realm. The
+dev server proxies API, OIDC, and callback routes to Spring Boot. The browser
+uses a server-side session; access tokens are not displayed or stored by the
+Angular UI.
 
 ## Production build
 

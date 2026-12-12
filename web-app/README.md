@@ -10,8 +10,13 @@ It also serves an Angular customer directory from the application root.
 
 ## Running
 
+Start the local identity provider and build the modules from the repository
+root, then launch the executable JAR:
+
 ```bash
-mvn -pl web-app -am process-resources spring-boot:run -Dspring-boot.run.profiles=dev
+docker compose up -d keycloak
+mvn -pl web-app -am package -DskipTests
+java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
 The application will start on `http://localhost:8080`.
@@ -21,7 +26,7 @@ The application will start on `http://localhost:8080`.
 ### Get Customer Info
 ```bash
 GET /api/customers/{id}
-curl http://localhost:8080/api/customers/1
+curl -H "Authorization: Bearer dev-token" http://localhost:8080/api/customers/1
 ```
 
 ### List Customers
@@ -31,17 +36,19 @@ curl -H "Authorization: Bearer dev-token" http://localhost:8080/api/customers
 ```
 
 The list endpoint returns customer IDs, names, and email addresses ordered by ID.
-The Angular UI loads this endpoint and requires a bearer token with the
-`customers.read` scope. The `dev-token` works only with the local `dev` profile.
+API clients can call this endpoint with a bearer token that has the
+`customers.read` scope. The Angular UI uses OIDC login and a server-side session;
+it does not handle or display access tokens.
 
 ### Validate Customer Email
 ```bash
 POST /api/customers/validate?email=user@example.com
-curl -X POST "http://localhost:8080/api/customers/validate?email=john@example.com"
+curl -X POST -H "Authorization: Bearer dev-token" \
+  "http://localhost:8080/api/customers/validate?email=john@example.com"
 ```
 
 The Angular assets are built into Spring's static resources during the Maven
 `process-resources` phase, so the UI is available at `http://localhost:8080/`
 when the web application is running. To work on the Angular source directly,
-run `npm install` and `npm start` from `web-app/frontend`; use the dev server's
-proxy configuration when calling the Spring API.
+run `npm ci` and `npm start` from `web-app/frontend`; the dev server proxies API
+and OIDC callback routes to Spring Boot.

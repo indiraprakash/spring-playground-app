@@ -83,6 +83,10 @@
 }
 
 .access-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 18px;
   padding: 16px 18px;
   border: 1px solid #e5e9f0;
@@ -90,36 +94,14 @@
   background: #fff;
 }
 
-.access-panel label {
-  display: block;
-  margin-bottom: 8px;
-  color: #34425a;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.access-controls {
-  display: flex;
-  gap: 10px;
-}
-
-.access-controls input {
-  min-width: 0;
-  flex: 1;
-  padding: 10px 12px;
-  border: 1px solid #dce2eb;
-  border-radius: 8px;
+.access-panel h2 {
+  margin: 0;
   color: #17243b;
-  font: inherit;
-  font-size: 13px;
-}
-
-.access-controls input:focus {
-  border-color: #4677cc;
-  outline: 3px solid #e3edff;
+  font-size: 15px;
 }
 
 .refresh-button {
+  display: inline-block;
   min-width: 124px;
   padding: 10px 14px;
   border: 0;
@@ -130,6 +112,8 @@
   font: inherit;
   font-size: 13px;
   font-weight: 650;
+  text-align: center;
+  text-decoration: none;
 }
 
 .refresh-button:hover:not(:disabled) {
@@ -139,17 +123,6 @@
 .refresh-button:disabled {
   cursor: wait;
   opacity: 0.65;
-}
-
-.token-hint {
-  margin: 9px 0 0;
-  color: #69758a;
-  font-size: 11px;
-}
-
-.token-hint code {
-  color: #34425a;
-  font-family: "SFMono-Regular", Consolas, monospace;
 }
 
 .customer-card {
@@ -317,7 +290,8 @@ td a:hover {
     padding: 9px 12px;
   }
 
-  .access-controls {
+  .access-panel {
+    align-items: stretch;
     flex-direction: column;
   }
 

@@ -1,7 +1,11 @@
 package com.example.webapp.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +13,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -64,8 +70,95 @@ class CustomerSecurityTest {
                 .andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/api/customers/validate")
+                        .with(csrf())
                         .param("email", "alice@example.com"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reportsSessionStatusWithoutExposingAuthenticationDetails() throws Exception {
+        mockMvc.perform(get("/api/auth/session"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(false));
+
+        mockMvc.perform(get("/api/auth/session")
+                        .with(oauth2Login().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.read")
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(true))
+                .andExpect(jsonPath("$.accessToken").doesNotExist());
+    }
+
+    @Test
+    void createsCsrfCookieForBrowserSessionRequests() throws Exception {
+        mockMvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(cookie().exists("XSRF-TOKEN"));
+    }
+
+    @Test
+    void startsOidcAuthorizationCodeLogin() throws Exception {
+        mockMvc.perform(get("/oauth2/authorization/oidc"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string(
+                        "Location",
+                        containsString("http://issuer.test/oauth2/authorize")
+                ))
+                .andExpect(header().string("Location", containsString("response_type=code")));
+    }
+
+    @Test
+    void requiresCsrfForBrowserLogout() throws Exception {
+        mockMvc.perform(post("/logout"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/logout").with(csrf()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void allowsOidcSessionWithReadScopeToListCustomers() throws Exception {
+        mockMvc.perform(get("/api/customers")
+                        .with(oauth2Login().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.read")
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
+    void sessionAuthenticationRequiresCsrfForWrites() throws Exception {
+        mockMvc.perform(post("/api/customers/validate")
+                        .param("email", "alice@example.com")
+                        .with(oauth2Login().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.validate")
+                        )))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/customers/validate")
+                        .param("email", "alice@example.com")
+                        .with(oauth2Login().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.validate")
+                        ))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+    }
+
+    @Test
+    void bearerClientsDoNotNeedCsrfTokens() throws Exception {
+        Jwt bearer = Jwt.withTokenValue("write-token")
+                .header("alg", "none")
+                .claim("scope", "customers.validate")
+                .build();
+        when(jwtDecoder.decode("write-token")).thenReturn(bearer);
+
+        mockMvc.perform(post("/api/customers/validate")
+                        .header("Authorization", "Bearer write-token")
+                        .param("email", "alice@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
     }
 
     @Test
@@ -107,6 +200,7 @@ class CustomerSecurityTest {
     void requiresValidationScopeForEmailValidation() throws Exception {
         mockMvc.perform(post("/api/customers/validate")
                         .param("email", "alice@example.com")
+                        .with(csrf())
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("SCOPE_customers.read")
                         )))
@@ -114,6 +208,7 @@ class CustomerSecurityTest {
 
         mockMvc.perform(post("/api/customers/validate")
                         .param("email", "alice@example.com")
+                        .with(csrf())
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("SCOPE_customers.write")
                         )))
@@ -121,6 +216,7 @@ class CustomerSecurityTest {
 
         mockMvc.perform(post("/api/customers/validate")
                         .param("email", "alice@example.com")
+                        .with(csrf())
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("SCOPE_customers.validate")
                         )))
@@ -133,6 +229,7 @@ class CustomerSecurityTest {
         mockMvc.perform(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Test User\",\"email\":\"test@example.com\"}")
+                        .with(csrf())
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("SCOPE_customers.read")
                         )))
@@ -141,6 +238,7 @@ class CustomerSecurityTest {
         mockMvc.perform(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Test User\",\"email\":\"test@example.com\"}")
+                        .with(csrf())
                         .with(jwt().authorities(
                                 new SimpleGrantedAuthority("SCOPE_customers.write")
                         )))
@@ -152,6 +250,7 @@ class CustomerSecurityTest {
     void deniesUnimplementedCustomerMethodsEvenWithWriteScope() throws Exception {
         for (HttpMethod method : List.of(HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE)) {
             mockMvc.perform(request(method, "/api/customers/42")
+                            .with(csrf())
                             .with(jwt().authorities(
                                     new SimpleGrantedAuthority("SCOPE_customers.write")
                             )))

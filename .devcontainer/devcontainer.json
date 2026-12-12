@@ -12,13 +12,16 @@
       "version": "26.15.0"
     }
   },
-  "forwardPorts": [8080, 4200],
+  "forwardPorts": [8080, 4200, 8180],
   "portsAttributes": {
     "8080": {
       "label": "Spring Boot"
     },
     "4200": {
       "label": "Angular"
+    },
+    "8180": {
+      "label": "Keycloak"
     }
   },
   "postCreateCommand": "npm ci --prefix web-app/frontend",

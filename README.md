@@ -14,7 +14,13 @@ The root POM is a Maven reactor and imports the Spring Boot BOM, so Spring depen
 
 Maven resolves libraries from its local cache (`~/.m2/repository`) and configured remote repositories. A clean machine needs repository access for the initial download; subsequent builds can reuse the cache. The executable JAR includes runtime dependencies, but excludes test-scoped dependencies.
 
-The default profile is `prod` and requires `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD`; without them, startup fails instead of silently falling back to an embedded database. For PostgreSQL, `DATABASE_URL` has the form `jdbc:postgresql://<host>:5432/<database>`. Supply all three values through deployment configuration or a secrets manager, not source control. This sample's H2 database and demo records are for local development, not production.
+The default profile is `prod` and requires database credentials plus OIDC
+issuer, audience, client ID, and client secret settings. Missing required
+settings prevent startup rather than silently falling back to development
+defaults. For PostgreSQL, `DATABASE_URL` has the form
+`jdbc:postgresql://<host>:5432/<database>`. Supply credentials through
+deployment configuration or a secrets manager, not source control. This
+sample's H2 database and demo records are for local development, not production.
 
 ## Build
 
@@ -27,28 +33,50 @@ The production-profile integration test starts a PostgreSQL container, so Docker
 ## Development container
 
 Open the repository in a VS Code development container to get Java 25, Maven,
-and Node.js 26.15.0. The container installs the Angular dependencies when created
-and forwards ports 8080 (Spring Boot) and 4200 (Angular).
-Docker is not installed in the container; Docker is required separately for
-Testcontainers verification and the optional Keycloak service.
+and Node.js 26.15.0. Outside the container, Node.js 26.15.0 is the repository
+version declared in `.nvmrc`. The container installs the Angular dependencies
+when created and forwards ports 8080 (Spring Boot), 4200 (Angular), and 8180
+(Keycloak). Docker is not installed in the container; Docker is required
+separately for Testcontainers verification and the local Keycloak service.
 
 ## OIDC security
 
-The API is a stateless OAuth2 resource server. The `prod` profile validates bearer JWTs for signature, issuer, expiry, and the configured API audience. `GET /api/customers/{id}` requires the `customers.read` scope; `POST /api/customers/validate` requires `customers.validate`; `POST /api/customers` requires `customers.write`. Nevis production tokens must use this scope contract, or the authorization mapping must be adjusted to match Nevis claims.
+The browser UI signs in through OIDC using a Spring-backed session; access tokens
+are not exposed to Angular. API clients can also use bearer JWTs. The `prod`
+profile validates bearer JWT signature, issuer, expiry, audience, and scopes.
+`GET /api/customers/{id}` and `GET /api/customers` require `customers.read`;
+`POST /api/customers/validate` requires `customers.validate`; and
+`POST /api/customers` requires `customers.write`. Nevis production tokens must
+use this scope contract, or the authorization mapping must be adjusted to match
+Nevis claims.
 
-The `dev` profile uses an in-process mock JWT decoder and does not require Keycloak. Any bearer token is accepted locally and receives `customers.read`, `customers.validate`, and `customers.write` scopes:
+The `dev` profile keeps an in-process mock JWT decoder for local API clients.
+The Angular UI uses the local Keycloak realm and does not ask users to paste a
+token.
+
+For production, configure `DATABASE_URL`, `DATABASE_USERNAME`,
+`DATABASE_PASSWORD`, `OIDC_ISSUER_URI`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, and
+`OIDC_CLIENT_SECRET` through deployment settings or a secrets manager. Do not
+store production credentials in source control.
+
+For local API-client testing, the dev profile accepts a non-blank bearer token
+and grants its mock decoder all customer scopes:
 
 ```bash
 curl -H 'Authorization: Bearer dev-token' http://localhost:8080/api/customers/42
 ```
 
-Keycloak is optional for local development and is only needed when testing real OIDC discovery and issued tokens:
+Start the local Keycloak provider before running the application with the `dev`
+profile:
 
 ```bash
 docker compose up -d keycloak
 ```
 
-Then run the app with the `dev` profile as described below. The local realm issues both customer scopes and the `spring-playground-api` audience. Get a local service token with:
+The realm contains a browser-login client and a local-only test user
+(`dev-user` / `local-dev-password`). It also issues service tokens with the
+`spring-playground-api` audience. To obtain a local service token for API-client
+testing:
 
 ```bash
 curl -X POST http://localhost:8180/realms/spring-dev/protocol/openid-connect/token \
@@ -57,25 +85,44 @@ curl -X POST http://localhost:8180/realms/spring-dev/protocol/openid-connect/tok
   -d client_secret=local-dev-secret
 ```
 
-Use the returned `access_token` as a bearer token when calling the API. The Keycloak credentials and client secret are development-only; never use them in production.
+Use the returned `access_token` as a bearer token when calling the API. The
+Keycloak credentials and client secrets are development-only; never use them in
+production. If Keycloak already imported the realm, recreate the container so
+the new browser client and local user are imported:
+
+```bash
+docker compose down
+docker compose up -d keycloak
+```
 
 The `test` profile also mocks `JwtDecoder` in security tests. The PostgreSQL migration test still uses Testcontainers and Docker.
 
-Production requires `OIDC_ISSUER_URI` and `OIDC_AUDIENCE`, supplied by deployment configuration or a secrets manager. The resource server does not need a client secret. Confirm the issuer, audience, and scope names with the Nevis identity team before deployment.
+Confirm the issuer, audience, client registration, and scope names with the
+Nevis identity team before deployment.
 
 ## Run
 
-For local development, explicitly activate `dev` to use H2 and load the demo records:
+For local development, first start Keycloak, then build and run the backend with
+the `dev` profile to use H2 and load the demo records:
 
 ```bash
-mvn -pl web-app -am process-resources spring-boot:run -Dspring-boot.run.profiles=dev
+docker compose up -d keycloak
+mvn -pl web-app -am package -DskipTests
+java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
-In production, use the `prod` profile and configure the required database environment variables. Flyway applies only schema migrations from `db/migration`; it does not load dev seed data.
+For Angular source development, run `npm start` in `web-app/frontend` in a
+separate terminal and open `http://localhost:4200`. The development proxy
+forwards API and OIDC callback routes to Spring Boot.
+
+In production, use the default `prod` profile and configure the required
+database and OIDC environment variables. Flyway applies only schema migrations
+from `db/migration`; it does not load dev seed data.
 
 To build the executable JAR and run it directly:
 
 ```bash
+docker compose up -d keycloak
 mvn clean package
 java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
@@ -85,9 +132,9 @@ The `dev` profile uses an in-memory H2 database. The `mock` module inserts three
 Example endpoint:
 
 ```bash
-curl http://localhost:8080/api/customers/1
+curl -H "Authorization: Bearer dev-token" http://localhost:8080/api/customers/1
 ```
 
 The Angular customer directory is served at `http://localhost:8080/` when
-`web-app` is running. It uses `GET /api/customers` to display the customer
-records; with the local `dev` profile, the UI uses `dev-token` by default.
+`web-app` is running. It uses `GET /api/customers` to display customer records
+after the user signs in.
