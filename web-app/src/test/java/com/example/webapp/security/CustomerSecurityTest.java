@@ -2,6 +2,7 @@ package com.example.webapp.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -76,6 +77,16 @@ class CustomerSecurityTest {
     }
 
     @Test
+    void redirectsUnauthenticatedBrowserRequestsToOidcLogin() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string(
+                        "Location",
+                        containsString("/oauth2/authorization/oidc")
+                ));
+    }
+
+    @Test
     void reportsSessionStatusWithoutExposingAuthenticationDetails() throws Exception {
         mockMvc.perform(get("/api/auth/session"))
                 .andExpect(status().isOk())
@@ -105,7 +116,12 @@ class CustomerSecurityTest {
                         "Location",
                         containsString("http://issuer.test/oauth2/authorize")
                 ))
-                .andExpect(header().string("Location", containsString("response_type=code")));
+                .andExpect(header().string("Location", containsString("response_type=code")))
+                .andExpect(header().string(
+                        "Location",
+                        containsString("scope=openid%20customers.read")
+                ))
+                .andExpect(header().string("Location", not(containsString("profile"))));
     }
 
     @Test

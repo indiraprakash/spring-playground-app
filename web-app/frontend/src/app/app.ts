@@ -28,6 +28,8 @@ export class App implements OnInit {
         this.checkingSession = false;
         if (this.authenticated) {
           this.loadCustomers();
+        } else {
+          this.authService.redirectToLogin();
         }
       },
       error: () => {

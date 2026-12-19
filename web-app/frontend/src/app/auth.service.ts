@@ -18,6 +18,10 @@ export class AuthService {
     return this.http.get<SessionStatus>('/api/auth/session');
   }
 
+  redirectToLogin(): void {
+    window.location.assign('/oauth2/authorization/oidc');
+  }
+
   logout(): Observable<void> {
     return this.http.post<void>('/logout', null);
   }

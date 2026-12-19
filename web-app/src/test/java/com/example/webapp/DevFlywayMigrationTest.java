@@ -13,8 +13,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -44,7 +42,7 @@ class DevFlywayMigrationTest {
     private int port;
 
     @Test
-    void servesAngularUiAndAssetsWithoutApiAuthentication() throws Exception {
+    void redirectsUnauthenticatedUiRequestsToLogin() throws Exception {
         HttpClient client = HttpClient.newHttpClient();
         String baseUrl = "http://localhost:" + port;
         HttpResponse<String> page = client.send(
@@ -52,19 +50,9 @@ class DevFlywayMigrationTest {
                 HttpResponse.BodyHandlers.ofString()
         );
 
-        assertThat(page.statusCode()).isEqualTo(200);
-        assertThat(page.body()).contains("<title>Customer Directory</title>");
-
-        Matcher scriptPath = Pattern.compile("src=\"(main-[^\"]+\\.js)\"")
-                .matcher(page.body());
-        assertThat(scriptPath.find()).isTrue();
-        HttpResponse<String> script = client.send(
-                HttpRequest.newBuilder(URI.create(baseUrl + "/" + scriptPath.group(1)))
-                        .GET()
-                        .build(),
-                HttpResponse.BodyHandlers.ofString()
-        );
-        assertThat(script.statusCode()).isEqualTo(200);
+        assertThat(page.statusCode()).isEqualTo(302);
+        assertThat(page.headers().firstValue("location"))
+                .hasValue("/login");
     }
 
     @Test

@@ -11,7 +11,7 @@ describe('App', () => {
   beforeEach(async () => {
     authService = jasmine.createSpyObj<AuthService>(
       'AuthService',
-      ['initializeCsrfCookie', 'getSession', 'logout'],
+      ['initializeCsrfCookie', 'getSession', 'redirectToLogin', 'logout'],
     );
     authService.initializeCsrfCookie.and.returnValue(of(undefined));
     authService.getSession.and.returnValue(of({ authenticated: false }));
@@ -39,15 +39,14 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should show sign-in without exposing token details when unauthenticated', () => {
+  it('should start OIDC login when the session is unauthenticated', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
 
+    expect(authService.redirectToLogin).toHaveBeenCalled();
     expect(compiled.querySelector('h1')?.textContent).toContain('Customers');
-    expect(compiled.querySelector('a[href="/oauth2/authorization/oidc"]')?.textContent)
-      .toContain('Sign in');
     expect(compiled.textContent?.toLowerCase()).not.toContain('token');
     expect(customerService.getCustomers).not.toHaveBeenCalled();
   });

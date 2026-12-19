@@ -19,10 +19,10 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200` and sign in through the local Keycloak realm. The
-dev server proxies API, OIDC, and callback routes to Spring Boot. The browser
-uses a server-side session; access tokens are not displayed or stored by the
-Angular UI.
+Open `http://localhost:4200`; unauthenticated visitors are redirected to the
+local Keycloak realm. The dev server proxies API, OIDC, and callback routes to
+Spring Boot. The browser uses a server-side session; access tokens are not
+displayed or stored by the Angular UI.
 
 ## Production build
 

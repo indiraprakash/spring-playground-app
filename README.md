@@ -35,14 +35,20 @@ The production-profile integration test starts a PostgreSQL container, so Docker
 Open the repository in a VS Code development container to get Java 25, Maven,
 and Node.js 26.15.0. Outside the container, Node.js 26.15.0 is the repository
 version declared in `.nvmrc`. The container installs the Angular dependencies
-when created and forwards ports 8080 (Spring Boot), 4200 (Angular), and 8180
-(Keycloak). Docker is not installed in the container; Docker is required
-separately for Testcontainers verification and the local Keycloak service.
+when created and starts Keycloak as a Compose dependency. Keycloak shares the
+dev container's network namespace, so Spring can reach it at
+`http://localhost:8181`; VS Code forwards ports 8080 (Spring Boot), 4200
+(Angular), and 8181 (Keycloak). Docker must be available to VS Code on the host;
+it is not installed inside the dev container. Docker Compose v2.24 or newer is
+required. For standalone local development outside the dev container, start
+Keycloak with `docker compose up -d keycloak`.
 
 ## OIDC security
 
-The browser UI signs in through OIDC using a Spring-backed session; access tokens
-are not exposed to Angular. API clients can also use bearer JWTs. The `prod`
+The browser UI redirects unauthenticated visitors to the configured OIDC
+provider and uses a Spring-backed session after login; access tokens are not
+exposed to Angular. API clients can also use bearer JWTs and receive 401
+responses rather than browser login redirects when unauthenticated. The `prod`
 profile validates bearer JWT signature, issuer, expiry, audience, and scopes.
 `GET /api/customers/{id}` and `GET /api/customers` require `customers.read`;
 `POST /api/customers/validate` requires `customers.validate`; and
@@ -66,8 +72,8 @@ and grants its mock decoder all customer scopes:
 curl -H 'Authorization: Bearer dev-token' http://localhost:8080/api/customers/42
 ```
 
-Start the local Keycloak provider before running the application with the `dev`
-profile:
+The VS Code dev container starts Keycloak automatically. Outside the dev
+container, start Keycloak before running the application with the `dev` profile:
 
 ```bash
 docker compose up -d keycloak
@@ -79,7 +85,7 @@ The realm contains a browser-login client and a local-only test user
 testing:
 
 ```bash
-curl -X POST http://localhost:8180/realms/spring-dev/protocol/openid-connect/token \
+curl -X POST http://localhost:8181/realms/spring-dev/protocol/openid-connect/token \
   -d grant_type=client_credentials \
   -d client_id=spring-playground-dev-client \
   -d client_secret=local-dev-secret
@@ -95,6 +101,9 @@ docker compose down
 docker compose up -d keycloak
 ```
 
+In the VS Code dev container, use **Dev Containers: Rebuild Container** to
+recreate its Keycloak dependency and re-import the realm.
+
 The `test` profile also mocks `JwtDecoder` in security tests. The PostgreSQL migration test still uses Testcontainers and Docker.
 
 Confirm the issuer, audience, client registration, and scope names with the
@@ -102,18 +111,19 @@ Nevis identity team before deployment.
 
 ## Run
 
-For local development, first start Keycloak, then build and run the backend with
-the `dev` profile to use H2 and load the demo records:
+For local development, build and run the backend with the `dev` profile to use
+H2 and load the demo records. Keycloak starts automatically in the VS Code dev
+container; outside it, start Keycloak first with `docker compose up -d keycloak`.
 
 ```bash
-docker compose up -d keycloak
 mvn -pl web-app -am package -DskipTests
 java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
 For Angular source development, run `npm start` in `web-app/frontend` in a
-separate terminal and open `http://localhost:4200`. The development proxy
-forwards API and OIDC callback routes to Spring Boot.
+separate terminal and open `http://localhost:4200`; unauthenticated visitors are
+redirected to the configured OIDC provider. The development proxy forwards API
+and OIDC callback routes to Spring Boot.
 
 In production, use the default `prod` profile and configure the required
 database and OIDC environment variables. Flyway applies only schema migrations

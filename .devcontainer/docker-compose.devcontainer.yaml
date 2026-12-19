@@ -1,0 +1,15 @@
+services:
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/base:bookworm
+    init: true
+    command: sleep infinity
+    volumes:
+      - .:/workspaces/spring-playground-app:cached
+
+  keycloak:
+    network_mode: service:devcontainer
+    depends_on:
+      - devcontainer
+    ports: !reset []
+    environment:
+      KC_HTTP_PORT: 8181

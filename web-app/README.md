@@ -10,11 +10,11 @@ It also serves an Angular customer directory from the application root.
 
 ## Running
 
-Start the local identity provider and build the modules from the repository
-root, then launch the executable JAR:
+Build the modules from the repository root, then launch the executable JAR. The
+VS Code dev container starts Keycloak automatically; outside it, start Keycloak
+first with `docker compose up -d keycloak`.
 
 ```bash
-docker compose up -d keycloak
 mvn -pl web-app -am package -DskipTests
 java -jar web-app/target/web-app-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```

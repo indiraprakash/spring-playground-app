@@ -1,8 +1,13 @@
 {
   "name": "Spring Playground App",
-  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
-  "runArgs": ["--init"],
-  "shutdownAction": "stopContainer",
+  "dockerComposeFile": [
+    "../compose.yaml",
+    "docker-compose.devcontainer.yaml"
+  ],
+  "service": "devcontainer",
+  "workspaceFolder": "/workspaces/spring-playground-app",
+  "runServices": ["devcontainer", "keycloak"],
+  "shutdownAction": "stopCompose",
   "features": {
     "ghcr.io/devcontainers/features/java:1": {
       "version": "25",
@@ -12,7 +17,7 @@
       "version": "26.15.0"
     }
   },
-  "forwardPorts": [8080, 4200, 8180],
+  "forwardPorts": [8080, 4200, 8181],
   "portsAttributes": {
     "8080": {
       "label": "Spring Boot"
@@ -20,7 +25,7 @@
     "4200": {
       "label": "Angular"
     },
-    "8180": {
+    "8181": {
       "label": "Keycloak"
     }
   },
