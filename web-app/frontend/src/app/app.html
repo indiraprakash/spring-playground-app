@@ -14,19 +14,19 @@
       <p class="intro-copy">Browse customer records and keep the details close at hand.</p>
     </div>
     <div class="customer-count" aria-live="polite">
-      <span class="count-value">{{ customers.length }}</span>
+      <span class="count-value">{{ customers().length }}</span>
       <span class="count-label">customers</span>
     </div>
   </section>
 
-  @if (checkingSession) {
+  @if (checkingSession()) {
     <div class="message" role="status">Checking your sign-in status…</div>
-  } @else if (!authenticated) {
+  } @else if (!authenticated()) {
     <section class="access-panel">
       <div>
         <h2>Sign in to view customer records</h2>
-        @if (errorMessage) {
-          <p class="error-message" role="alert">{{ errorMessage }}</p>
+        @if (errorMessage()) {
+          <p class="error-message" role="alert">{{ errorMessage() }}</p>
         }
       </div>
       <a class="refresh-button" href="/oauth2/authorization/oidc">Sign in</a>
@@ -37,13 +37,13 @@
       <button class="refresh-button" type="button" (click)="signOut()">Sign out</button>
     </section>
 
-    @if (errorMessage) {
-      <div class="message error-message" role="alert">{{ errorMessage }}</div>
-    } @else if (loading && customers.length === 0) {
+    @if (errorMessage()) {
+      <div class="message error-message" role="alert">{{ errorMessage() }}</div>
+    } @else if (loading() && customers().length === 0) {
       <div class="message" role="status">Loading customer records…</div>
-    } @else if (!hasLoaded) {
+    } @else if (!hasLoaded()) {
       <div class="message" role="status">Customer records are not available yet.</div>
-    } @else if (customers.length === 0) {
+    } @else if (customers().length === 0) {
       <div class="message empty-message">
         <span class="empty-icon" aria-hidden="true">—</span>
         <h3>No customers yet</h3>
@@ -56,7 +56,7 @@
             <h3>Customer records</h3>
             <p>Names and contact details for your customers</p>
           </div>
-          <span class="record-count">{{ customers.length }} records</span>
+          <span class="record-count">{{ customers().length }} records</span>
         </div>
         <div class="table-scroll">
           <table>
@@ -68,7 +68,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (customer of customers; track customer.id) {
+              @for (customer of customers(); track customer.id) {
                 <tr>
                   <td>
                     <div class="customer-name">

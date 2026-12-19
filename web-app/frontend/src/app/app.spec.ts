@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { App } from './app';
 import { AuthService } from './auth.service';
 import { CustomerService } from './customer.service';
@@ -63,6 +63,23 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Alice Example');
     expect(compiled.querySelector('a[href="mailto:alice@example.com"]')?.textContent)
       .toContain('alice@example.com');
+  });
+
+  it('should render customer records when asynchronous requests complete', async () => {
+    const session = new Subject<{ authenticated: boolean }>();
+    const customers = new Subject<{ id: number; name: string; email: string }[]>();
+    authService.getSession.and.returnValue(session);
+    customerService.getCustomers.and.returnValue(customers);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.autoDetectChanges();
+    session.next({ authenticated: true });
+    customers.next([{ id: 1, name: 'Alice Example', email: 'alice@example.com' }]);
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Alice Example');
+    expect(compiled.textContent).not.toContain('Checking your sign-in status');
   });
 
   it('should sign out and return to the sign-in screen', () => {
