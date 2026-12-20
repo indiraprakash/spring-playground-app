@@ -40,6 +40,18 @@ API clients can call this endpoint with a bearer token that has the
 `customers.read` scope. The Angular UI uses OIDC login and a server-side session;
 it does not handle or display access tokens.
 
+### Create a Customer
+```bash
+POST /api/customers
+curl -X POST -H "Authorization: Bearer dev-token" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Jane Doe","email":"jane@example.com"}' \
+  http://localhost:8080/api/customers
+```
+
+Customer creation requires the `customers.write` scope. The Angular UI provides
+a form for entering a customer's name and email address.
+
 ### Validate Customer Email
 ```bash
 POST /api/customers/validate?email=user@example.com

@@ -31,7 +31,10 @@ class BrowserSecurityConfiguration {
             @Value("${app.auth.success-url:/}") String successUrl
     ) throws Exception {
         return http
-                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                )
                 .authorizeHttpRequests(authorize -> authorize
                         .anyRequest().authenticated()
                 )

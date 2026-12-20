@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -160,6 +161,22 @@ class CustomerSecurityTest {
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(content().string("true"));
+    }
+
+    @Test
+    void acceptsAngularCookieCsrfHeaderForSessionCustomerCreation() throws Exception {
+        String csrfToken = "test-csrf-token";
+
+        mockMvc.perform(post("/api/customers")
+                        .cookie(new Cookie("XSRF-TOKEN", csrfToken))
+                        .header("X-XSRF-TOKEN", csrfToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Session Customer\",\"email\":\"session@example.com\"}")
+                        .with(oauth2Login().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.write")
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").exists());
     }
 
     @Test

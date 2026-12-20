@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { AuthService } from './auth.service';
 import { Customer, CustomerService } from './customer.service';
 import { switchMap } from 'rxjs';
@@ -7,6 +8,7 @@ import { switchMap } from 'rxjs';
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.css',
+  imports: [FormsModule],
 })
 export class App implements OnInit {
   private readonly authService = inject(AuthService);
@@ -18,6 +20,9 @@ export class App implements OnInit {
   protected readonly loading = signal(false);
   protected readonly hasLoaded = signal(false);
   protected readonly errorMessage = signal('');
+  protected readonly savingCustomer = signal(false);
+  protected readonly createErrorMessage = signal('');
+  protected readonly createSuccessMessage = signal('');
 
   ngOnInit(): void {
     this.authService.initializeCsrfCookie().pipe(
@@ -45,9 +50,38 @@ export class App implements OnInit {
         this.authenticated.set(false);
         this.customers.set([]);
         this.hasLoaded.set(false);
+        this.createSuccessMessage.set('');
       },
       error: () => {
         this.errorMessage.set('Unable to sign out. Please try again.');
+      },
+    });
+  }
+
+  protected createCustomer(name: string, email: string, form: HTMLFormElement): void {
+    this.savingCustomer.set(true);
+    this.createErrorMessage.set('');
+    this.createSuccessMessage.set('');
+    this.customerService.createCustomer(
+      name.trim(),
+      email.trim(),
+    ).subscribe({
+      next: (customer) => {
+        form.reset();
+        this.savingCustomer.set(false);
+        this.createSuccessMessage.set(`Customer #${customer.id} was added.`);
+        this.loadCustomers();
+      },
+      error: (error: { status?: number }) => {
+        this.savingCustomer.set(false);
+        if (error.status === 401) {
+          this.authenticated.set(false);
+          this.errorMessage.set('Your session has expired. Please sign in again.');
+        } else if (error.status === 403) {
+          this.createErrorMessage.set('Your account is not authorized to add customers.');
+        } else {
+          this.createErrorMessage.set('Customer could not be saved. Check the details and try again.');
+        }
       },
     });
   }
