@@ -17,6 +17,14 @@
         "display.on.consent.screen": "false",
         "include.in.token.scope": "true"
       }
+    },
+    {
+      "name": "customers.write",
+      "protocol": "openid-connect",
+      "attributes": {
+        "display.on.consent.screen": "false",
+        "include.in.token.scope": "true"
+      }
     }
   ],
   "clients": [
@@ -82,7 +90,8 @@
       "defaultClientScopes": [
         "profile",
         "email",
-        "customers.read"
+        "customers.read",
+        "customers.write"
       ]
     }
   ],

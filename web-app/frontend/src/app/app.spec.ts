@@ -19,11 +19,12 @@ describe('App', () => {
 
     customerService = jasmine.createSpyObj<CustomerService>(
       'CustomerService',
-      ['getCustomers'],
+      ['getCustomers', 'createCustomer'],
     );
     customerService.getCustomers.and.returnValue(
       of([{ id: 1, name: 'Alice Example', email: 'alice@example.com' }]),
     );
+    customerService.createCustomer.and.returnValue(of({ id: 2 }));
 
     await TestBed.configureTestingModule({
       imports: [App],
@@ -63,6 +64,53 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Alice Example');
     expect(compiled.querySelector('a[href="mailto:alice@example.com"]')?.textContent)
       .toContain('alice@example.com');
+  });
+
+  it('should create a customer and reload the customer records', () => {
+    authService.getSession.and.returnValue(of({ authenticated: true }));
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const nameInput = compiled.querySelector<HTMLInputElement>('input[name="customerName"]')!;
+    const emailInput = compiled.querySelector<HTMLInputElement>('input[name="customerEmail"]')!;
+    nameInput.value = '  Jane Doe  ';
+    nameInput.dispatchEvent(new Event('input'));
+    emailInput.value = 'jane@example.com';
+    emailInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+
+    expect(customerService.createCustomer).toHaveBeenCalledOnceWith('Jane Doe', 'jane@example.com');
+    expect(customerService.getCustomers).toHaveBeenCalledTimes(2);
+    expect(nameInput.value).toBe('');
+    expect(emailInput.value).toBe('');
+    expect(compiled.textContent).toContain('Customer #2 was added.');
+  });
+
+  it('should preserve customer details and show an error when creation is forbidden', () => {
+    authService.getSession.and.returnValue(of({ authenticated: true }));
+    customerService.createCustomer.and.returnValue(throwError(() => ({ status: 403 })));
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const nameInput = compiled.querySelector<HTMLInputElement>('input[name="customerName"]')!;
+    const emailInput = compiled.querySelector<HTMLInputElement>('input[name="customerEmail"]')!;
+    nameInput.value = 'Jane Doe';
+    nameInput.dispatchEvent(new Event('input'));
+    emailInput.value = 'jane@example.com';
+    emailInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    fixture.detectChanges();
+
+    expect(nameInput.value).toBe('Jane Doe');
+    expect(emailInput.value).toBe('jane@example.com');
+    expect(compiled.textContent).toContain('Your account is not authorized to add customers.');
   });
 
   it('should render customer records when asynchronous requests complete', async () => {

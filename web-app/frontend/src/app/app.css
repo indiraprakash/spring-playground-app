@@ -125,6 +125,41 @@
   opacity: 0.65;
 }
 
+.create-customer-card {
+  margin-bottom: 18px;
+}
+
+.customer-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  padding: 0 22px 20px;
+}
+
+.customer-form label {
+  display: grid;
+  gap: 6px;
+  color: #34425a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.customer-form input {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #d6dce6;
+  font: inherit;
+}
+
+.form-feedback {
+  margin: 0 22px 18px;
+  font-size: 12px;
+}
+
+.success-message {
+  color: #28643d;
+}
+
 .customer-card {
   overflow: hidden;
   border: 1px solid #e5e9f0;
@@ -297,6 +332,16 @@ td a:hover {
 
   .refresh-button {
     min-height: 40px;
+  }
+
+  .form-feedback {
+    margin-right: 14px;
+    margin-left: 14px;
+  }
+
+  .customer-form {
+    padding-right: 14px;
+    padding-left: 14px;
   }
 
   .table-heading,

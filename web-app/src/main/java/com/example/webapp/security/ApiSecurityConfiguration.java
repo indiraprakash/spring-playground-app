@@ -45,6 +45,7 @@ public class ApiSecurityConfiguration {
                 .securityMatcher("/api/**")
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
                         .ignoringRequestMatchers(ApiSecurityConfiguration::hasBearerToken)
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(

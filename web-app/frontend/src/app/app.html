@@ -37,6 +37,52 @@
       <button class="refresh-button" type="button" (click)="signOut()">Sign out</button>
     </section>
 
+    <section class="customer-card create-customer-card" aria-labelledby="create-customer-heading">
+      <div class="table-heading">
+        <div>
+          <h3 id="create-customer-heading">Add a customer</h3>
+          <p>Enter the customer's name and email address</p>
+        </div>
+      </div>
+      <form
+        class="customer-form"
+        (ngSubmit)="createCustomer(customerNameInput.value, customerEmailInput.value, customerForm)"
+        #customerForm
+      >
+        <label>
+          <span>Name</span>
+          <input
+            type="text"
+            name="customerName"
+            #customerNameInput
+            required
+            minlength="2"
+            maxlength="100"
+            autocomplete="name"
+          />
+        </label>
+        <label>
+          <span>Email address</span>
+          <input
+            type="email"
+            name="customerEmail"
+            #customerEmailInput
+            required
+            maxlength="255"
+            autocomplete="email"
+          />
+        </label>
+        <button class="refresh-button" type="submit" [disabled]="savingCustomer()">
+          {{ savingCustomer() ? 'Saving…' : 'Save customer' }}
+        </button>
+      </form>
+      @if (createErrorMessage()) {
+        <p class="form-feedback error-message" role="alert">{{ createErrorMessage() }}</p>
+      } @else if (createSuccessMessage()) {
+        <p class="form-feedback success-message" role="status">{{ createSuccessMessage() }}</p>
+      }
+    </section>
+
     @if (errorMessage()) {
       <div class="message error-message" role="alert">{{ errorMessage() }}</div>
     } @else if (loading() && customers().length === 0) {
