@@ -1,4 +1,4 @@
-package com.example.customer.service;
+package com.example.customer;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;

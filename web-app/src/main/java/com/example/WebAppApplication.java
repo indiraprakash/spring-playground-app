@@ -1,11 +1,13 @@
-package com.example.webapp;
+package com.example;
 
+import org.springframework.modulith.Modulithic;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableScheduling
-@SpringBootApplication(scanBasePackages = "com.example")
+@Modulithic
+@SpringBootApplication
 public class WebAppApplication {
 
     public static void main(String[] args) {
