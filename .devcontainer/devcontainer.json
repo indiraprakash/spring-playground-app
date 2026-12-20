@@ -14,7 +14,7 @@
       "installMaven": true
     },
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "26.15.0"
+      "version": "26.15.1"
     }
   },
   "forwardPorts": [8080, 4200, 8181],
