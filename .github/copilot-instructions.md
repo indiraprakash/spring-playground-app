@@ -27,6 +27,9 @@ For the repository's specification workflow, read
 `.github/skills/spec-driven-development/SKILL.md` before a substantial,
 ambiguous, or high-impact change.
 
+For Spring Modulith architecture or dependency changes, also follow
+`.github/instructions/spring-modulith.instructions.md`.
+
 - For a bounded change with mostly clear requirements, state the objective, scope, assumptions, relevant files, and verification approach briefly, then implement.
 - For a consequential change with materially ambiguous requirements or significant trade-offs, present a concise spec and implementation plan and stop for approval before coding.
 - For a simple or read-only task, skip the formal workflow.

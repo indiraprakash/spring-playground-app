@@ -1,6 +1,6 @@
 package com.example.webapp.controller;
 
-import com.example.customer.service.CustomerService;
+import com.example.customer.CustomerService;
 import com.example.webapp.dto.CreateCustomerRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

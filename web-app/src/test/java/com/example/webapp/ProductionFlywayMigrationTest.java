@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -27,6 +28,9 @@ class ProductionFlywayMigrationTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
+    @MockitoBean
+    private ClientRegistrationRepository clientRegistrationRepository;
+
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
@@ -35,9 +39,10 @@ class ProductionFlywayMigrationTest {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri",
-                () -> "https://issuer.test");
-        registry.add("app.security.audience", () -> "spring-playground-api");
+        registry.add("OIDC_ISSUER_URI", () -> "https://issuer.test");
+        registry.add("OIDC_CLIENT_ID", () -> "test-client");
+        registry.add("OIDC_CLIENT_SECRET", () -> "test-secret");
+        registry.add("OIDC_AUDIENCE", () -> "spring-playground-api");
     }
 
     @Test
