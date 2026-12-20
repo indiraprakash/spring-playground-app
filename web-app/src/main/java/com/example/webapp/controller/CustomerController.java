@@ -4,11 +4,13 @@ import com.example.customer.CustomerService;
 import com.example.webapp.dto.CreateCustomerRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -32,6 +34,12 @@ import java.util.Map;
 @Validated
 @Tag(name = "Customers", description = "Customer operations")
 @SecurityRequirement(name = "bearerAuth")
+@SecurityScheme(
+        name = "bearerAuth",
+        type = SecuritySchemeType.HTTP,
+        scheme = "bearer",
+        bearerFormat = "JWT"
+)
 public class CustomerController {
 
     private final CustomerService customerService;
@@ -41,6 +49,7 @@ public class CustomerController {
     }
 
     @GetMapping
+    @Operation(summary = "List customers", description = "Requires the customers.read scope")
     public ResponseEntity<List<CustomerService.Customer>> getCustomers() {
         return ResponseEntity.ok(customerService.getCustomers());
     }

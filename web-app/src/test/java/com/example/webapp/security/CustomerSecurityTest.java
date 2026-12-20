@@ -103,6 +103,18 @@ class CustomerSecurityTest {
     }
 
     @Test
+    void documentsBearerAuthenticationAndCustomerReadScopeInOpenApi() throws Exception {
+        mockMvc.perform(get("/v3/api-docs").with(oauth2Login()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type")
+                        .value("http"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme")
+                        .value("bearer"))
+                .andExpect(jsonPath("$.paths['/api/customers'].get.description")
+                        .value("Requires the customers.read scope"));
+    }
+
+    @Test
     void createsCsrfCookieForBrowserSessionRequests() throws Exception {
         mockMvc.perform(get("/api/auth/csrf"))
                 .andExpect(status().isOk())
@@ -289,6 +301,24 @@ class CustomerSecurityTest {
                             )))
                     .andExpect(status().isForbidden());
         }
+    }
+
+    @Test
+    void deniesUnmatchedApiRoutesEvenWithCustomerScopes() throws Exception {
+        mockMvc.perform(get("/api/admin")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.read"),
+                                new SimpleGrantedAuthority("SCOPE_customers.validate"),
+                                new SimpleGrantedAuthority("SCOPE_customers.write")
+                        )))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/auth/session")
+                        .with(csrf())
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.read")
+                        )))
+                .andExpect(status().isForbidden());
     }
 
     @Test
