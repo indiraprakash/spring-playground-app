@@ -65,11 +65,11 @@ For production, configure `DATABASE_URL`, `DATABASE_USERNAME`,
 `OIDC_CLIENT_SECRET` through deployment settings or a secrets manager. Do not
 store production credentials in source control.
 
-For local API-client testing, the dev profile accepts a non-blank bearer token
-and grants its mock decoder all customer scopes:
+For local API-client testing, the dev profile accepts mock bearer tokens only
+when they explicitly declare the scopes to grant:
 
 ```bash
-curl -H 'Authorization: Bearer dev-token' http://localhost:8080/api/customers/42
+curl -H 'Authorization: Bearer scopes-customers.read' http://localhost:8080/api/customers/42
 ```
 
 The VS Code dev container starts Keycloak automatically. Outside the dev
@@ -142,7 +142,7 @@ The `dev` profile uses an in-memory H2 database. The `mock` module inserts three
 Example endpoint:
 
 ```bash
-curl -H "Authorization: Bearer dev-token" http://localhost:8080/api/customers/1
+curl -H "Authorization: Bearer scopes-customers.read" http://localhost:8080/api/customers/1
 ```
 
 The Angular customer directory is served at `http://localhost:8080/` when

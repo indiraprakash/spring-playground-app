@@ -32,9 +32,6 @@ import java.util.stream.Collectors;
 @Configuration(proxyBeanMethods = false)
 public class ApiSecurityConfiguration {
 
-    private static final String DEFAULT_DEV_SCOPES =
-            "customers.read customers.validate customers.write";
-
     @Bean
     @Order(1)
     SecurityFilterChain apiSecurityFilterChain(
@@ -52,7 +49,11 @@ public class ApiSecurityConfiguration {
                         SessionCreationPolicy.IF_REQUIRED
                 ))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/api/auth/session", "/api/auth/csrf").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/auth/session",
+                                "/api/auth/csrf"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/customers/**")
                         .hasAuthority("SCOPE_customers.read")
                         .requestMatchers(HttpMethod.POST, "/api/customers/validate")
@@ -61,7 +62,7 @@ public class ApiSecurityConfiguration {
                         .hasAuthority("SCOPE_customers.write")
                         // No other customer methods/routes are implemented yet.
                         .requestMatchers("/api/customers/**").denyAll()
-                        .anyRequest().authenticated()
+                        .anyRequest().denyAll()
                 )
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(
                         Customizer.withDefaults()
@@ -111,20 +112,27 @@ public class ApiSecurityConfiguration {
     }
 
     @Bean
-    @Profile("dev")
+    @Profile("dev & !prod")
     JwtDecoder mockJwtDecoder(
             @Value("${app.security.audience}") String audience
     ) {
         return token -> {
-            if (token == null || token.isBlank()) {
-                throw new BadJwtException("A non-blank development token is required");
+            if (token == null || !token.startsWith("scopes-")) {
+                throw new BadJwtException(
+                        "A development token must explicitly declare scopes"
+                );
             }
 
-            String scopes = token.startsWith("scopes:")
-                    ? Arrays.stream(token.substring("scopes:".length()).trim().split("[,\\s]+"))
-                            .filter(scope -> !scope.isBlank())
-                            .collect(Collectors.joining(" "))
-                    : DEFAULT_DEV_SCOPES;
+            String scopes = Arrays.stream(
+                            token.substring("scopes-".length()).split("\\+")
+                    )
+                    .filter(scope -> !scope.isBlank())
+                    .collect(Collectors.joining(" "));
+            if (scopes.isBlank()) {
+                throw new BadJwtException(
+                        "A development token must declare at least one scope"
+                );
+            }
 
             Instant now = Instant.now();
             return Jwt.withTokenValue(token)

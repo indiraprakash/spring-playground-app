@@ -26,13 +26,13 @@ The application will start on `http://localhost:8080`.
 ### Get Customer Info
 ```bash
 GET /api/customers/{id}
-curl -H "Authorization: Bearer dev-token" http://localhost:8080/api/customers/1
+curl -H "Authorization: Bearer scopes-customers.read" http://localhost:8080/api/customers/1
 ```
 
 ### List Customers
 ```bash
 GET /api/customers
-curl -H "Authorization: Bearer dev-token" http://localhost:8080/api/customers
+curl -H "Authorization: Bearer scopes-customers.read" http://localhost:8080/api/customers
 ```
 
 The list endpoint returns customer IDs, names, and email addresses ordered by ID.
@@ -43,7 +43,7 @@ it does not handle or display access tokens.
 ### Create a Customer
 ```bash
 POST /api/customers
-curl -X POST -H "Authorization: Bearer dev-token" \
+curl -X POST -H "Authorization: Bearer scopes-customers.write" \
   -H "Content-Type: application/json" \
   -d '{"name":"Jane Doe","email":"jane@example.com"}' \
   http://localhost:8080/api/customers
@@ -55,7 +55,7 @@ a form for entering a customer's name and email address.
 ### Validate Customer Email
 ```bash
 POST /api/customers/validate?email=user@example.com
-curl -X POST -H "Authorization: Bearer dev-token" \
+curl -X POST -H "Authorization: Bearer scopes-customers.validate" \
   "http://localhost:8080/api/customers/validate?email=john@example.com"
 ```
 
