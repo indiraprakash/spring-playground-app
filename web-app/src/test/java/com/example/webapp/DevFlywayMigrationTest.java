@@ -58,7 +58,10 @@ class DevFlywayMigrationTest {
     @Test
     void bindsNamedRequestArguments() throws Exception {
         MockMvc mockMvc = MockMvcBuilders
-                .standaloneSetup(new CustomerController(new CustomerService(jdbcTemplate)))
+                .standaloneSetup(new CustomerController(
+                        new CustomerService(jdbcTemplate),
+                        new CustomerEventPublisher()
+                ))
                 .build();
 
         mockMvc.perform(get("/api/customers"))

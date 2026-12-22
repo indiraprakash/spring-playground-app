@@ -1,8 +1,9 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './auth.service';
 import { Customer, CustomerService } from './customer.service';
-import { switchMap } from 'rxjs';
+import { Subscription, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-root',
@@ -13,6 +14,8 @@ import { switchMap } from 'rxjs';
 export class App implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly customerService = inject(CustomerService);
+  private readonly destroyRef = inject(DestroyRef);
+  private customerEventsSubscription?: Subscription;
 
   protected readonly authenticated = signal(false);
   protected readonly checkingSession = signal(true);
@@ -32,6 +35,9 @@ export class App implements OnInit {
         this.authenticated.set(session.authenticated);
         this.checkingSession.set(false);
         if (session.authenticated) {
+          this.customerEventsSubscription = this.customerService.watchCustomerChanges().pipe(
+            takeUntilDestroyed(this.destroyRef),
+          ).subscribe(() => this.loadCustomers());
           this.loadCustomers();
         } else {
           this.authService.redirectToLogin();
@@ -47,6 +53,7 @@ export class App implements OnInit {
   protected signOut(): void {
     this.authService.logout().subscribe({
       next: () => {
+        this.customerEventsSubscription?.unsubscribe();
         this.authenticated.set(false);
         this.customers.set([]);
         this.hasLoaded.set(false);
@@ -99,6 +106,7 @@ export class App implements OnInit {
         this.customers.set([]);
         this.loading.set(false);
         if (error.status === 401) {
+          this.customerEventsSubscription?.unsubscribe();
           this.authenticated.set(false);
           this.errorMessage.set('Your session has expired. Please sign in again.');
         } else if (error.status === 403) {

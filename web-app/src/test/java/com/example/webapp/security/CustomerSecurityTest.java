@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -13,35 +13,35 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.webapp.CustomerEventPublisher;
 import jakarta.servlet.http.Cookie;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-
-import java.util.List;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
-
-import org.springframework.http.HttpMethod;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -52,6 +52,9 @@ class CustomerSecurityTest {
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private CustomerEventPublisher customerEventPublisher;
 
     @Autowired
     @Qualifier("apiAudienceValidator")
@@ -157,6 +160,30 @@ class CustomerSecurityTest {
     }
 
     @Test
+    void protectsCustomerEventStreamWithReadScope() throws Exception {
+        mockMvc.perform(get("/api/customers/events"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/customers/events")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.write")
+                        )))
+                .andExpect(status().isForbidden());
+
+        Mockito.when(customerEventPublisher.subscribe()).thenReturn(new SseEmitter(100L));
+        mockMvc.perform(get("/api/customers/events")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority("SCOPE_customers.read")
+                        )))
+                .andExpect(
+                        org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                                .request().asyncStarted()
+                );
+
+        Mockito.verify(customerEventPublisher).subscribe();
+    }
+
+    @Test
     void sessionAuthenticationRequiresCsrfForWrites() throws Exception {
         mockMvc.perform(post("/api/customers/validate")
                         .param("email", "alice@example.com")
@@ -189,6 +216,7 @@ class CustomerSecurityTest {
                         )))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").exists());
+        Mockito.verify(customerEventPublisher).publishCustomerChanged();
     }
 
     @Test

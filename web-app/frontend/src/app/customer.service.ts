@@ -23,4 +23,17 @@ export class CustomerService {
   createCustomer(name: string, email: string): Observable<CreatedCustomer> {
     return this.http.post<CreatedCustomer>('/api/customers', { name, email });
   }
+
+  watchCustomerChanges(): Observable<void> {
+    return new Observable<void>((subscriber) => {
+      const eventSource = new EventSource('/api/customers/events');
+      const onCustomerChanged = () => subscriber.next();
+      eventSource.addEventListener('customer-changed', onCustomerChanged);
+
+      return () => {
+        eventSource.removeEventListener('customer-changed', onCustomerChanged);
+        eventSource.close();
+      };
+    });
+  }
 }

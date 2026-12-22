@@ -1,6 +1,7 @@
 package com.example.webapp.controller;
 
 import com.example.customer.CustomerService;
+import com.example.webapp.CustomerEventPublisher;
 import com.example.webapp.dto.CreateCustomerRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,9 +44,14 @@ import java.util.Map;
 public class CustomerController {
 
     private final CustomerService customerService;
+    private final CustomerEventPublisher customerEventPublisher;
 
-    public CustomerController(CustomerService customerService) {
+    public CustomerController(
+            CustomerService customerService,
+            CustomerEventPublisher customerEventPublisher
+    ) {
         this.customerService = customerService;
+        this.customerEventPublisher = customerEventPublisher;
     }
 
     @GetMapping
@@ -93,6 +99,7 @@ public class CustomerController {
     public ResponseEntity<Map<String, Long>> createCustomer(
             @Valid @RequestBody CreateCustomerRequest request) {
         Long id = customerService.createCustomer(request.name(), request.email());
+        customerEventPublisher.publishCustomerChanged();
         return ResponseEntity.ok(Map.of("id", id));
     }
 }

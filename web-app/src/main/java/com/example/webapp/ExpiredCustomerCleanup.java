@@ -14,24 +14,31 @@ public class ExpiredCustomerCleanup {
 
     private final JdbcTemplate jdbcTemplate;
     private final Duration retentionPeriod;
+    private final CustomerEventPublisher customerEventPublisher;
 
     public ExpiredCustomerCleanup(
             JdbcTemplate jdbcTemplate,
-            @Value("${app.customers.retention-period:3d}") Duration retentionPeriod
+            @Value("${app.customers.retention-period:3d}") Duration retentionPeriod,
+            CustomerEventPublisher customerEventPublisher
     ) {
         if (retentionPeriod.isNegative() || retentionPeriod.isZero()) {
             throw new IllegalArgumentException("Customer retention period must be positive");
         }
         this.jdbcTemplate = jdbcTemplate;
         this.retentionPeriod = retentionPeriod;
+        this.customerEventPublisher = customerEventPublisher;
     }
 
     @Scheduled(fixedDelayString = "${app.customers.cleanup-interval:PT1H}")
     public int deleteExpiredCustomers() {
         Instant cutoff = Instant.now().minus(retentionPeriod);
-        return jdbcTemplate.update(
+        int deleted = jdbcTemplate.update(
                 "DELETE FROM customers WHERE created_at < ?",
                 Timestamp.from(cutoff)
         );
+        if (deleted > 0) {
+            customerEventPublisher.publishCustomerChanged();
+        }
+        return deleted;
     }
 }

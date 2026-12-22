@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, Subject, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { App } from './app';
 import { AuthService } from './auth.service';
 import { CustomerService } from './customer.service';
@@ -19,12 +19,13 @@ describe('App', () => {
 
     customerService = jasmine.createSpyObj<CustomerService>(
       'CustomerService',
-      ['getCustomers', 'createCustomer'],
+      ['getCustomers', 'createCustomer', 'watchCustomerChanges'],
     );
     customerService.getCustomers.and.returnValue(
       of([{ id: 1, name: 'Alice Example', email: 'alice@example.com' }]),
     );
     customerService.createCustomer.and.returnValue(of({ id: 2 }));
+    customerService.watchCustomerChanges.and.returnValue(NEVER);
 
     await TestBed.configureTestingModule({
       imports: [App],
@@ -130,8 +131,26 @@ describe('App', () => {
     expect(compiled.textContent).not.toContain('Checking your sign-in status');
   });
 
+  it('should reload customers when the SSE stream reports a change', () => {
+    authService.getSession.and.returnValue(of({ authenticated: true }));
+    const customerChanges = new Subject<void>();
+    customerService.watchCustomerChanges.and.returnValue(customerChanges);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect(customerService.getCustomers).toHaveBeenCalledTimes(1);
+    customerChanges.next();
+    expect(customerService.getCustomers).toHaveBeenCalledTimes(2);
+
+    fixture.destroy();
+    expect(customerChanges.observed).toBeFalse();
+  });
+
   it('should sign out and return to the sign-in screen', () => {
     authService.getSession.and.returnValue(of({ authenticated: true }));
+    const customerChanges = new Subject<void>();
+    customerService.watchCustomerChanges.and.returnValue(customerChanges);
 
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -141,6 +160,7 @@ describe('App', () => {
 
     expect(authService.logout).toHaveBeenCalled();
     expect(compiled.querySelector('a[href="/oauth2/authorization/oidc"]')).not.toBeNull();
+    expect(customerChanges.observed).toBeFalse();
   });
 
   it('should return to sign-in when the session expires', () => {

@@ -1,19 +1,24 @@
 package com.example.webapp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class ExpiredCustomerCleanupTest {
 
     private JdbcTemplate jdbcTemplate;
     private ExpiredCustomerCleanup cleanup;
+    private CustomerEventPublisher customerEventPublisher;
 
     @BeforeEach
     void setUp() {
@@ -29,7 +34,12 @@ class ExpiredCustomerCleanupTest {
                     created_at TIMESTAMP WITH TIME ZONE NOT NULL
                 )
                 """);
-        cleanup = new ExpiredCustomerCleanup(jdbcTemplate, Duration.ofDays(3));
+        customerEventPublisher = Mockito.mock(CustomerEventPublisher.class);
+                cleanup = new ExpiredCustomerCleanup(
+                        jdbcTemplate,
+                        Duration.ofDays(3),
+                        customerEventPublisher
+                );
     }
 
     @Test
@@ -55,12 +65,23 @@ class ExpiredCustomerCleanupTest {
                 "SELECT COUNT(*) FROM customers WHERE id = 2",
                 Long.class
         )).isEqualTo(1);
+        verify(customerEventPublisher).publishCustomerChanged();
+    }
+
+    @Test
+    void doesNotPublishWhenNoCustomersExpire() {
+        assertThat(cleanup.deleteExpiredCustomers()).isZero();
+        verify(customerEventPublisher, never()).publishCustomerChanged();
     }
 
     @Test
     void rejectsNonPositiveRetentionPeriod() {
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                () -> new ExpiredCustomerCleanup(jdbcTemplate, Duration.ZERO)
+                () -> new ExpiredCustomerCleanup(
+                        jdbcTemplate,
+                        Duration.ZERO,
+                        customerEventPublisher
+                )
         ).isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Customer retention period must be positive");
     }

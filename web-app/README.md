@@ -40,6 +40,16 @@ API clients can call this endpoint with a bearer token that has the
 `customers.read` scope. The Angular UI uses OIDC login and a server-side session;
 it does not handle or display access tokens.
 
+### Live Customer Updates
+
+`GET /api/customers/events` is an authenticated Server-Sent Events stream and
+requires the `customers.read` scope. It sends a `customer-changed` notification
+after customer creation or retention cleanup; the event contains no customer
+details, so clients can refetch the authorized customer list. The stream sends
+an initial notification and periodic keepalives. Notifications are currently
+published only within one application instance; deployments with multiple
+instances need shared event distribution.
+
 ### Create a Customer
 ```bash
 POST /api/customers
